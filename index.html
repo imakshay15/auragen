@@ -3037,27 +3037,36 @@ function attachEvents(){
     };
   }
 
-  // Group section collapse/expand
-  document.querySelectorAll('.group-toggle').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      const groupId=btn.dataset.group;
-      const wrapper=document.getElementById(groupId);
-      const chevId=btn.dataset.chevron;
-      const chev=document.getElementById(chevId);
-      const isOpen=wrapper.style.maxHeight!=='0px'&&wrapper.style.maxHeight!=='';
-      if(isOpen){
-        wrapper.style.maxHeight='0px';
-        wrapper.style.opacity='0';
-        wrapper.style.overflow='hidden';
-        if(chev)chev.style.transform='rotate(-90deg)';
-      } else {
-        wrapper.style.maxHeight=wrapper.scrollHeight+'px';
-        wrapper.style.opacity='1';
-        wrapper.style.overflow='visible';
-        if(chev)chev.style.transform='rotate(0deg)';
-      }
-    });
+  // Group section collapse/expand — height-agnostic once opened
+document.querySelectorAll('.group-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const wrapper=document.getElementById(btn.dataset.group);
+    const chev=document.getElementById(btn.dataset.chevron);
+    const isOpen=wrapper.dataset.open==='1';
+    if(isOpen){
+      // Going to close — first lock current height so transition has a start value
+      wrapper.style.maxHeight=wrapper.scrollHeight+'px';
+      wrapper.offsetHeight; // force reflow
+      wrapper.style.maxHeight='0px';
+      wrapper.style.opacity='0';
+      wrapper.style.overflow='hidden';
+      wrapper.dataset.open='0';
+      if(chev)chev.style.transform='rotate(-90deg)';
+    } else {
+      // Opening — animate to current scrollHeight, then release to auto
+      wrapper.style.maxHeight=wrapper.scrollHeight+'px';
+      wrapper.style.opacity='1';
+      wrapper.style.overflow='visible';
+      wrapper.dataset.open='1';
+      if(chev)chev.style.transform='rotate(0deg)';
+      // Critical: after the open transition finishes, remove the height cap
+      // so inner tabs can grow without overflowing the parent's box.
+      setTimeout(()=>{
+        if(wrapper.dataset.open==='1') wrapper.style.maxHeight='none';
+      },450); // matches the 0.4s transition + small buffer
+    }
   });
+});
 
   document.querySelectorAll('.collapse-toggle').forEach(btn=>{
     const body=document.getElementById(btn.dataset.target);
